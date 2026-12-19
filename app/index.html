@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ratingy</title>
+<meta name="description" content="A movie app for two. Rate every movie you watch together and see how alike your taste is.">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://image.tmdb.org">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700;800&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="ambient" id="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="qlayer" id="qlayer" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1 class="brand">Ratingy</h1>
+      <div class="tag"><span class="who-a" data-name="a">You</span> &amp; <span class="who-b" data-name="b">Alex</span> · every movie we've watched together, rated by both of us.</div>
+    </div>
+    <span class="top-actions">
+    <button class="btn" id="gameTop" type="button">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.2 6C4.9 7.2 3.5 9.4 3.5 12.2V18h6.1v-6.1H6.4c.1-1.9 1-3.2 2.7-4.1zm10 0c-2.3 1.2-3.7 3.4-3.7 6.2V18h6.1v-6.1h-3.2c.1-1.9 1-3.2 2.7-4.1z"/></svg>
+      Quote game
+    </button>
+    <button class="btn primary" id="addTop" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Add a movie
+    </button>
+    </span>
+  </header>
+
+  <section class="recent" id="recent" aria-label="Recently rated" hidden>
+    <h2 class="eyebrow">Recently rated</h2>
+    <div class="marquee" id="marquee"><div class="track" id="track"></div></div>
+  </section>
+
+  <section class="stats" aria-label="Your numbers">
+    <div class="stat"><span class="lbl">Movies watched</span><b class="num" id="sFilms">–</b><span class="hint" id="sFilmsHint"></span></div>
+    <div class="stat a"><span class="lbl" data-average="a">Your average</span><b class="num" id="sAvgA">–</b><span class="hint" id="sAvgAHint"></span></div>
+    <div class="stat b"><span class="lbl" data-average="b">Alex's average</span><b class="num" id="sAvgB">–</b><span class="hint" id="sAvgBHint"></span></div>
+    <div class="stat g"><span class="lbl">Taste match</span><b class="num" id="sMatch">–</b><span class="hint" id="sMatchHint"></span></div>
+  </section>
+
+  <section class="upnext" aria-labelledby="unHead">
+    <div class="chal-top">
+      <h2 class="eyebrow" id="unHead">Up next</h2>
+      <span class="chal-count num" id="unCount"></span>
+    </div>
+    <div class="row-wrap"><button class="row-nav prev" type="button" aria-label="Scroll left" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><div class="un-row" id="unRow"></div><button class="row-nav next" type="button" aria-label="Scroll right" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button><div class="glass-scroll" aria-hidden="true"><div class="glass-thumb"></div></div></div>
+  </section>
+
+  <section class="upnext foryou" aria-labelledby="fyHead" id="foryou" hidden>
+    <div class="chal-top">
+      <h2 class="eyebrow" id="fyHead">For you</h2>
+      <span class="chal-count">Famous, well-rated movies like the ones you both loved</span>
+    </div>
+    <div class="row-wrap"><button class="row-nav prev" type="button" aria-label="Scroll left" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><div class="un-row" id="fyRow"></div><button class="row-nav next" type="button" aria-label="Scroll right" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button><div class="glass-scroll" aria-hidden="true"><div class="glass-thumb"></div></div></div>
+  </section>
+
+  <section class="chal" aria-labelledby="chalHead">
+    <div class="chal-top">
+      <h2 class="eyebrow" id="chalHead">Challenges</h2>
+      <span class="chal-count num" id="chalCount"></span>
+      <button class="btn small" type="button" id="chalAll">See all</button>
+    </div>
+    <div class="chal-row" id="chalRow"></div>
+  </section>
+
+  <div class="notice" id="notice" hidden></div>
+
+  <section class="controls" aria-label="Sort and filter">
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="text" placeholder="Search your movies" autocomplete="off" aria-label="Search your movies">
+    </div>
+    <div class="seg" role="group" aria-label="Sort" id="sort">
+      <button type="button" data-v="new" aria-pressed="true">Newest</button>
+      <button type="button" data-v="top" aria-pressed="false">Top rated</button>
+      <button type="button" data-v="gap" aria-pressed="false">Biggest fights</button>
+      <button type="button" data-v="az" aria-pressed="false">A–Z</button>
+    </div>
+  </section>
+  <section class="controls" aria-label="Filter">
+    <div class="chips" id="filters">
+      <button type="button" class="chip" data-v="all" aria-pressed="true">All</button>
+      <button type="button" class="chip" data-v="agree" aria-pressed="false">Agreed</button>
+      <button type="button" class="chip" data-v="a" aria-pressed="false"><span data-name="a">You</span> liked more</button>
+      <button type="button" class="chip" data-v="b" aria-pressed="false"><span data-name="b">Alex</span> liked more</button>
+      <button type="button" class="chip" data-v="missing" aria-pressed="false">Needs a score</button>
+    </div>
+    <div class="count num" id="count"></div>
+  </section>
+
+  <main class="grid" id="grid" aria-live="polite"></main>
+  <div class="empty" id="empty">
+    <h2>Loading your ratings</h2>
+    <p>Your movies and both your scores will show up here in a moment.</p>
+  </div>
+
+  <footer class="credit">
+    <span id="demoNote" hidden>This is a demo with sample movies. Your changes stay in this browser. <button type="button" id="demoReset">Start over</button></span>
+    <span>Movie data and images from <b>TMDB</b>.</span>
+    <span>This app uses the TMDB API but is not endorsed or certified by TMDB.</span>
+  </footer>
+</div>
+
+<button class="fab" id="fab" type="button" aria-label="Add a movie">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+
+<!-- movie page -->
+<dialog id="view" class="view" aria-labelledby="vTitle">
+  <div class="hero">
+    <div class="grad" id="vGrad"></div>
+    <img class="bd" id="vBd" alt="" hidden>
+    <button class="x" type="button" id="vClose" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <div class="hero-txt">
+      <div class="ptile" id="vPoster"></div>
+      <div class="ttl">
+        <img class="logo" id="vLogo" alt="" hidden>
+        <h2 id="vTitle"></h2>
+        <div class="meta" id="vMeta"></div>
+      </div>
+    </div>
+  </div>
+  <div class="vbody">
+    <section>
+      <h3 class="eyebrow">Story</h3>
+      <p class="story" id="vPlot"></p>
+    </section>
+    <section>
+      <h3 class="eyebrow">Your scores</h3>
+      <div class="duel">
+        <div class="pane one"><span class="nm" data-name="a">You</span><div class="sc num" id="vA"></div><div class="tr"><i id="vAbar"></i></div></div>
+        <div class="pane two"><span class="nm" data-name="b">Alex</span><div class="sc num" id="vB"></div><div class="tr"><i id="vBbar"></i></div></div>
+      </div>
+      <div class="result" id="vResult"></div>
+    </section>
+    <div class="vactions">
+      <button class="btn watch" type="button" id="vWatch" title="Opens the movie's page on TMDB, with the services that have it">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>
+        Where to watch
+      </button>
+      <button class="btn" type="button" id="vShare">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+        Share
+      </button>
+      <span class="spacer"></span>
+      <button class="btn" type="button" id="vImdb">IMDb ↗</button>
+      <button class="btn primary" type="button" id="vEdit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>
+        Edit scores
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<!-- add / edit window -->
+<dialog id="dlg" class="adder" aria-label="Add a movie">
+  <form id="form" novalidate>
+    <div class="step1" id="step1">
+      <div class="head">
+        <h2>Add a movie</h2>
+        <button class="xbtn" type="button" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="combo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="text" id="fTitle" maxlength="120" placeholder="Search for a movie" autocomplete="off"
+               role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="results" aria-label="Movie name">
+        <span class="spin" id="spin" hidden></span>
+      </div>
+      <ul class="results" id="results" role="listbox" aria-label="Matching movies"></ul>
+      <p class="hint-line" id="hint1">Type at least 2 letters.</p>
+    </div>
+
+    <div id="step2" hidden>
+      <div class="ahero">
+        <div class="grad" id="aGrad"></div>
+        <img class="bd" id="aBd" alt="" hidden>
+        <div class="tools">
+          <button type="button" data-close aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <div class="hero-txt">
+          <div class="ptile" id="aPoster"></div>
+          <div class="ttl">
+            <img class="logo" id="aLogo" alt="" hidden>
+            <h2 id="aTitle"></h2>
+            <div class="meta"><span class="num" id="aYear"></span><button type="button" class="change" id="aChange">Change movie</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="abody">
+        <div class="score one" id="sA">
+          <div class="hd"><span class="nm" data-name="a">You</span><span class="val num" id="vfA">–</span></div>
+          <input type="range" id="rA" min="0" max="10" step="0.1" value="7">
+          <div class="ft"><span>0</span><button type="button" class="clear-btn" data-clear="A">✕ Remove score</button><span>10</span></div>
+        </div>
+        <div class="score two" id="sB">
+          <div class="hd"><span class="nm" data-name="b">Alex</span><span class="val num" id="vfB">–</span></div>
+          <input type="range" id="rB" min="0" max="10" step="0.1" value="7">
+          <div class="ft"><span>0</span><button type="button" class="clear-btn" data-clear="B">✕ Remove score</button><span>10</span></div>
+        </div>
+        <div class="err" id="err" hidden></div>
+        <div class="actions">
+          <button type="button" class="btn danger" id="del" hidden>Delete</button>
+          <span id="delConfirm" hidden>
+            <span class="confirm-txt">Delete this movie?</span>
+            <button type="button" class="btn danger solid" id="delYes">Yes, delete</button>
+            <button type="button" class="btn" id="delNo">Keep</button>
+          </span>
+          <span class="spacer"></span>
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary" id="save">Save</button>
+        </div>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- quote game -->
+<dialog id="gameDlg" class="game-dlg" aria-labelledby="gameTitle">
+  <div class="game-body">
+    <div class="head">
+      <h2 id="gameTitle">Guess the quote</h2>
+      <span class="game-meta num" id="gameMeta"></span>
+      <button class="xbtn" type="button" id="gameClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="gamePlay">
+      <div class="game-quote"><q id="gameQuote"></q></div>
+      <p class="game-ask">Which movie is this from?</p>
+      <div class="game-opts" id="gameOpts"></div>
+      <div class="game-foot">
+        <span class="game-result" id="gameResult" aria-live="polite"></span>
+        <button class="btn primary" type="button" id="gameNext" hidden>Next</button>
+      </div>
+    </div>
+    <div class="game-end" id="gameEnd" hidden>
+      <div class="game-score num" id="gameScore"></div>
+      <p id="gameVerdict"></p>
+      <p class="hint-line" id="gameBest"></p>
+      <button class="btn primary" type="button" id="gameAgain">Play again</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- share card -->
+<dialog id="shareDlg" class="share-dlg" aria-labelledby="shareTitle">
+  <div class="share-body">
+    <div class="head">
+      <h2 id="shareTitle">Share</h2>
+      <button class="xbtn" type="button" id="shareClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="share-prev"><img id="shareImg" alt="Share card preview"><span class="spin" id="shareSpin"></span></div>
+    <div class="share-actions">
+      <button class="btn primary" type="button" id="shareCopy">Copy image</button>
+      <button class="btn" type="button" id="shareSave">Save image</button>
+    </div>
+    <p class="hint-line">Copy it, then paste into WhatsApp or Instagram with Ctrl+V. Full quality: 1080 × 1920.</p>
+  </div>
+</dialog>
+
+<!-- all challenges -->
+<dialog id="chalDlg" class="chal-dlg" aria-labelledby="chalDlgTitle">
+  <div class="chal-dlg-body">
+    <div class="head">
+      <h2 id="chalDlgTitle">Challenges</h2>
+      <button class="xbtn" type="button" id="chalClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <h3 class="eyebrow">In progress</h3>
+    <div class="chal-grid" id="chalTodo"></div>
+    <h3 class="eyebrow" id="chalDoneHead">Completed</h3>
+    <div class="chal-grid" id="chalDone"></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/neutralino.js"></script>
+<script src="config.js"></script>
+<script src="quotes.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

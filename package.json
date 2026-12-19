@@ -1,0 +1,14 @@
+{
+  "name": "ratingy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A movie app for two.",
+  "scripts": {
+    "start": "npx --yes serve app",
+    "desktop": "neu run",
+    "build": "neu build"
+  },
+  "devDependencies": {
+    "@neutralinojs/neu": "^11.8.0"
+  }
+}

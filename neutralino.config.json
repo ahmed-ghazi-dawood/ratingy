@@ -1,0 +1,47 @@
+{
+  "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
+  "applicationId": "com.ratingy.app",
+  "version": "1.0.0",
+  "defaultMode": "window",
+  "port": 52731,
+  "documentRoot": "/app/",
+  "url": "/",
+  "enableServer": true,
+  "enableNativeAPI": true,
+  "tokenSecurity": "one-time",
+  "logging": {
+    "enabled": false,
+    "writeToLogFile": false
+  },
+  "nativeAllowList": [
+    "app.exit",
+    "os.open",
+    "os.showSaveDialog",
+    "filesystem.writeBinaryFile",
+    "window.*"
+  ],
+  "modes": {
+    "window": {
+      "title": "Ratingy",
+      "width": 1240,
+      "height": 860,
+      "minWidth": 420,
+      "minHeight": 600,
+      "center": true,
+      "icon": "/app/icon.png",
+      "enableInspector": false,
+      "borderless": false,
+      "maximize": false,
+      "hidden": false,
+      "resizable": true,
+      "exitProcessOnClose": true
+    }
+  },
+  "cli": {
+    "binaryName": "Ratingy",
+    "resourcesPath": "/app/",
+    "clientLibrary": "/app/js/neutralino.js",
+    "binaryVersion": "6.9.0",
+    "clientVersion": "6.9.0"
+  }
+}

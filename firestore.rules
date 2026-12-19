@@ -1,0 +1,28 @@
+rules_version = '2';
+// Movies live under a secret room code that only the app knows.
+// Nothing can list the rooms, so without the code nobody can find or change the scores.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /rooms/{room}/movies/{movie} {
+      allow read, delete: if room.size() >= 20;
+      allow create, update: if room.size() >= 20
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 200
+        && request.resource.data.keys().hasOnly(['title', 'year', 'kind', 'plot', 'a', 'b', 'poster', 'backdrop',
+                                                  'imdb', 'tmdbId', 'tmdbType', 'addedAt', 'logo'])
+        && (request.resource.data.a == null || (request.resource.data.a is number && request.resource.data.a >= 0 && request.resource.data.a <= 10))
+        && (request.resource.data.b == null || (request.resource.data.b is number && request.resource.data.b >= 0 && request.resource.data.b <= 10))
+        && (!('plot' in request.resource.data) || request.resource.data.plot.size() <= 4000);
+    }
+    // "Up next": movies to watch together
+    match /rooms/{room}/watchlist/{item} {
+      allow read, delete: if room.size() >= 20;
+      allow create, update: if room.size() >= 20
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 200
+        && request.resource.data.keys().hasOnly(['title', 'year', 'kind', 'plot', 'poster', 'backdrop', 'logo',
+                                                  'imdb', 'tmdbId', 'tmdbType', 'addedAt'])
+        && (!('plot' in request.resource.data) || request.resource.data.plot.size() <= 4000);
+    }
+  }
+}
