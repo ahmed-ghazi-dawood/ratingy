@@ -4,7 +4,7 @@
 
 A movie app for two. You and a friend or partner rate every movie you watch together, and Ratingy shows how alike your taste is.
 
-**[Try it in your browser](https://ahmed-ghazi-dawood.github.io/ratingy/)**. It opens with sample movies and needs no account. You can also [watch the launch film](https://vimeo.com/1253685575) or see [the whole project on Behance](https://www.behance.net/gallery/259663215/Ratingy-two-tastes-one-match).
+**[Try it in your browser](https://ahmed-ghazi-dawood.github.io/ratingy/)**. It asks for two names, then starts with an empty list and a few recommended movies. No account needed. You can also [watch the launch film](https://vimeo.com/1253685575) or see [the whole project on Behance](https://www.behance.net/gallery/259663215/Ratingy-two-tastes-one-match).
 
 ![Adding tonight's movie, then both people give it a score](docs/rate.gif)
 
@@ -14,8 +14,11 @@ A movie app for two. You and a friend or partner rate every movie you watch toge
 - **Taste match.** Every movie you both rate adds to one number: how often you agree.
 - **A receipt for every movie night.** Both scores, the average and a stamp with the verdict, drawn as a picture you can share.
 - **Guess the quote.** One line from a movie on your list, four posters, one right answer.
-- **Picks for you.** Well-rated movies close to the ones you both loved. Each pick says which movie it comes from.
+- **Recommended movies.** A big one on top and a row to pick from. They follow what you both loved, and each says which movie it comes from.
 - **Up next and challenges.** A list of what to watch, and goals that tick off on their own.
+
+| ![The first visit asks for two names](docs/welcome.jpg) | ![The start page, with a recommended movie on top](docs/start.jpg) |
+|---|---|
 
 ![A movie-night receipt coming out of a small printer](docs/receipt.jpg)
 
@@ -26,12 +29,14 @@ Plain HTML, CSS and JavaScript, with no framework and no build step. The app is 
 | File | What it does |
 |---|---|
 | [`js/app.js`](app/js/app.js) | The page: the wall of movies, the windows, search, saving |
+| [`js/welcome.js`](app/js/welcome.js) | The first visit: two names in front of a wall of posters |
+| [`js/spot.js`](app/js/spot.js) | The big recommended movie at the top |
 | [`js/store.js`](app/js/store.js) | Keeps the list: shared and live through Firestore, or only in this browser |
 | [`js/receipt.js`](app/js/receipt.js) | Draws the receipt on a canvas, 1080 × 1920 |
 | [`js/colours.js`](app/js/colours.js) | Reads the main colours of each poster for the glow and the background |
 | [`js/lines.js`](app/js/lines.js) | Finds real lines from each movie on Wikiquote and cleans them up |
 | [`js/floating.js`](app/js/floating.js) | Looks for an empty spot on the screen where a quote can float by |
-| [`js/catalog.js`](app/js/catalog.js) | The sample movies for the demo |
+| [`js/catalog.js`](app/js/catalog.js) | The movies the demo knows, and how it picks what to recommend |
 
 To run it on your computer: `npx serve app`.
 

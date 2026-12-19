@@ -20,9 +20,10 @@ function gameRounds() {
   // spread the rounds over as many different movies as possible
   return shuffle(usable).slice(0, GAME_ROUNDS).map(({ m, lines }) => ({ m, line: lines[Math.floor(Math.random() * lines.length)] }));
 }
+export const canPlay = () => getMovies().length >= 4 && gameRounds().length >= 4;
 function startGame() {
   const rounds = gameRounds();
-  if (rounds.length < 4 || getMovies().length < 4) { toast("Not enough movie lines for a game yet."); return; }
+  if (!canPlay()) { toast("Not enough movie lines for a game yet."); return; }
   game = { rounds, i: 0, score: 0 };
   $("gameEnd").hidden = true;
   $("gamePlay").hidden = false;

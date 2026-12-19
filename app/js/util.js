@@ -2,18 +2,21 @@
 export const CFG = window.APP_CONFIG || {};
 export const $ = (id) => document.getElementById(id);
 
-// the two people: "You" and "Alex" unless config.js says otherwise
-export const NAMES = { a: "You", b: "Alex", ...(CFG.names || {}) };
-const isYou = (name) => /^you$/i.test(name);
-export const whose = (name) => (isYou(name) ? "Your" : `${name}'s`); // "Your average", "Alex's average"
-export const onWhom = (name) => (isYou(name) ? "you" : name);        // "Waiting on you"
-
 // what the app remembers in this browser
 export const memory = {
   get(key, fallback) { try { return JSON.parse(localStorage.getItem("ratingy." + key)) ?? fallback; } catch { return fallback; } },
   set(key, value) { try { localStorage.setItem("ratingy." + key, JSON.stringify(value)); } catch {} },
   clear() { try { Object.keys(localStorage).filter((k) => k.startsWith("ratingy.")).forEach((k) => localStorage.removeItem(k)); } catch {} },
 };
+
+// the two people: from config.js, or what was typed on the first visit (welcome.js)
+const given = CFG.names || memory.get("names", null);
+export const haveNames = !!given;
+export const NAMES = { a: "You", b: "Alex", ...given };
+export function setNames(a, b) { Object.assign(NAMES, { a, b }); memory.set("names", { a, b }); }
+const isYou = (name) => /^you$/i.test(name);
+export const whose = (name) => (isYou(name) ? "Your" : `${name}'s`); // "Your average", "Alex's average"
+export const onWhom = (name) => (isYou(name) ? "you" : name);        // "Waiting on you"
 
 export const fmt = (n) => (n == null ? "–" : (Math.round(n * 10) / 10).toFixed(1));
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

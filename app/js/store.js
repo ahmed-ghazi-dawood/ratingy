@@ -2,10 +2,8 @@
 //
 // With Firebase settings in config.js, both people share one live list through Firestore. It works offline too:
 // a change is saved on the computer first and sent when the connection is back.
-// Without them, everything stays in this browser, starting from a few sample movies, so anyone can try the app
-// without setting anything up.
+// Without them, everything stays in this browser, so anyone can try the app without setting anything up.
 import { CFG, memory } from "./util.js";
-import { sampleMovies, sampleWatchlist } from "./catalog.js";
 
 const FIREBASE = "https://www.gstatic.com/firebasejs/10.14.1/";
 const roomOk = /^[A-Za-z0-9]{20,64}$/.test(String(CFG.room || ""));
@@ -27,8 +25,8 @@ async function cloudStore() {
 }
 
 function browserStore() {
-  const list = (name, sample) => {
-    let rows = memory.get(name, null) || sample();
+  const list = (name) => {
+    let rows = memory.get(name, []);
     const listeners = [];
     const changed = () => { memory.set(name, rows); listeners.forEach((tell) => tell(rows.slice())); };
     return {
@@ -41,7 +39,7 @@ function browserStore() {
       remove: async (id) => { rows = rows.filter((r) => r.id !== id); changed(); },
     };
   };
-  return { kind: "browser", movies: list("movies", sampleMovies), watchlist: list("watchlist", sampleWatchlist) };
+  return { kind: "browser", movies: list("movies"), watchlist: list("watchlist") };
 }
 
 export const openStore = () => (CFG.firebase && roomOk ? cloudStore() : Promise.resolve(browserStore()));

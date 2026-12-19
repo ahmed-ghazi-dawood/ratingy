@@ -11,7 +11,7 @@ export function startFloatingQuotes(movies) {
   setInterval(spawnQuote, 3500);
 }
 
-const QUOTE_OBSTACLES = ".top h1, .top .tag, #addTop, #gameTop, .recent .eyebrow, .marquee, .stat, .chal-top > *, .task, .search, .seg, .chip, .count, .card, .empty:not([hidden]), .credit, .notice:not([hidden]), .fab, .un-row, .upnext .chal-top > *";
+const QUOTE_OBSTACLES = ".spot, .top h1, .top .tag, #addTop, #gameTop, .recent .eyebrow, .marquee, .stat, .chal-top > *, .task, .search, .seg, .chip, .count, .card, .empty:not([hidden]), .credit, .notice:not([hidden]), .fab, .un-row, .upnext .chal-top > *";
 let recentQuoteIds = [], lastQuoteSide = "r";
 function findFreeSpot(w, h, xMin, xMax) {
   const sx = window.scrollX, sy = window.scrollY, pad = 18; // pad also covers the tilt

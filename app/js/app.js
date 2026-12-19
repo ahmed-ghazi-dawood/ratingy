@@ -1,16 +1,20 @@
 // Ratingy: a movie list for two. Both people rate every movie they watch together.
-import { $, NAMES, whose, memory, fmt, esc, toast, tileHtml, gradCss, scoreColor } from "./util.js";
+import { $, NAMES, haveNames, whose, memory, fmt, esc, toast, tileHtml, gradCss, scoreColor } from "./util.js";
 import { hasTmdb, tmdb, details, fromResult, safeImg, sized, posterImg } from "./tmdb.js";
 import { both, avgOf, gapOf, disagree, verdictOf, shortVerdict, sameMovie, imdbUrl, watchUrl, readMovie } from "./movie.js";
 import { paletteOf, glowFor, logoIsDark, setLogo } from "./colours.js";
 import { fetchWikiquoteLines } from "./lines.js";
 import { startFloatingQuotes } from "./floating.js";
 import { challenges, taskHtml } from "./challenges.js";
-import { setupGame } from "./game.js";
+import { setupGame, canPlay } from "./game.js";
 import { setupRow } from "./rows.js";
 import { drawReceipt } from "./receipt.js";
 import { openStore } from "./store.js";
-import { searchCatalog, samplePicks, notOnLists } from "./catalog.js";
+import { searchCatalog, recommend, notOnLists, allMovies, sampleMovies, sampleWatchlist } from "./catalog.js";
+import { setupSpot } from "./spot.js";
+import { welcome } from "./welcome.js";
+
+sessionStorage.removeItem("again"); // everything arrived (see the end of index.html)
 
 // ---------- desktop shell ----------
 const inShell = typeof window.NL_PORT !== "undefined" && window.Neutralino;
@@ -28,29 +32,34 @@ const state = { movies: [], watch: [], sort: memory.get("sort", "new"), filter: 
 let editing = null, viewing = null, draft = null;
 const scores = { A: null, B: null };
 
-// put the two names into the page
-document.querySelectorAll("[data-name]").forEach((el) => { el.textContent = NAMES[el.dataset.name]; });
-document.querySelectorAll("[data-average]").forEach((el) => { el.textContent = `${whose(NAMES[el.dataset.average])} average`; });
-$("rA").setAttribute("aria-label", `${whose(NAMES.a)} score`);
-$("rB").setAttribute("aria-label", `${whose(NAMES.b)} score`);
+function putNames() {
+  document.querySelectorAll("[data-name]").forEach((el) => { el.textContent = NAMES[el.dataset.name]; });
+  document.querySelectorAll("[data-average]").forEach((el) => { el.textContent = `${whose(NAMES[el.dataset.average])} average`; });
+  $("rA").setAttribute("aria-label", `${whose(NAMES.a)} score`);
+  $("rB").setAttribute("aria-label", `${whose(NAMES.b)} score`);
+}
+putNames();
 
 // the background slowly takes on the colours of the recently rated movies, one after another
 let ambientTimer = 0, ambientIdx = 0;
+function setAmbient(p) { p.forEach((colour, i) => $("ambient").style.setProperty(`--amb${i + 1}`, colour)); }
 function startAmbient(movies) {
   clearInterval(ambientTimer);
   if (!movies.length) return;
-  const amb = $("ambient");
-  const step = async () => {
-    const m = movies[ambientIdx++ % movies.length];
-    const p = await paletteOf(m);
-    amb.style.setProperty("--amb1", p[0]); amb.style.setProperty("--amb2", p[1]); amb.style.setProperty("--amb3", p[2]);
-  };
+  const step = async () => setAmbient(await paletteOf(movies[ambientIdx++ % movies.length]));
   step();
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) ambientTimer = setInterval(step, 9000);
 }
 
 document.addEventListener("load", (e) => { if (e.target.tagName === "IMG") e.target.classList.add("ready"); }, true);
-document.addEventListener("error", (e) => { if (e.target.tagName === "IMG") e.target.hidden = true; }, true);
+// a picture that doesn't load is tried twice more, because the internet may have dropped for a moment
+document.addEventListener("error", (e) => {
+  const im = e.target, tries = Number(im.dataset?.tries || 0);
+  if (im.tagName !== "IMG" || im.dataset.own) return;
+  if (tries >= 2) { im.hidden = true; return; }
+  im.dataset.tries = tries + 1;
+  setTimeout(() => { const url = im.src; im.removeAttribute("src"); im.src = url; }, 2000 * (tries + 1));
+}, true);
 
 // ---------- wall ----------
 function renderBoard() {
@@ -162,7 +171,18 @@ $("chalAll").addEventListener("click", () => { fillChallenges(); $("chalDlg").sh
 $("chalClose").addEventListener("click", () => $("chalDlg").close());
 $("chalDlg").addEventListener("click", (e) => { if (e.target === $("chalDlg")) $("chalDlg").close(); });
 
+// nothing rated yet: only the recommendations are there. Everything else comes in with the first movie.
+function renderSections() {
+  const any = state.movies.length > 0;
+  document.querySelectorAll("[data-rated]").forEach((el) => { el.hidden = !any; });
+  $("upnext").hidden = !any && !state.watch.length;
+  $("gameTop").hidden = !canPlay();
+  $("demoFill").hidden = state.movies.length > 3;
+  $("tagLine").textContent = any ? "· every movie we've watched together, rated by both of us." : "· nothing rated yet. Start with a movie you've both seen.";
+}
+
 function render() {
+  renderSections();
   renderBoard();
   renderRecent();
   renderChallenges();
@@ -172,7 +192,7 @@ function render() {
   const empty = $("empty");
   if (!state.loaded) { empty.hidden = false; return; }
   if (!state.movies.length) {
-    empty.hidden = false;
+    empty.hidden = !$("foryou").hidden;
     empty.innerHTML = `<h2>No movies yet</h2><p>Press “Add a movie” to rate the first one.</p>`;
   } else if (!list.length) {
     empty.hidden = false;
@@ -510,15 +530,15 @@ openStore().then((opened) => {
     state.movies = rows.map(readMovie);
     state.loaded = true;
     $("notice").hidden = true;
+    computeForYou();
     render();
     if (!demo) fetchWikiquoteLines(state.movies);
-    renderForYou();
-    computeForYou();
   }, () => warn("Can't reach the database right now. Showing what was saved on this computer."));
   store.watchlist.watch((rows) => {
     state.watch = rows.map(readMovie).sort((x, y) => y.addedAt - x.addedAt);
     renderUpNext();
-    renderForYou();
+    renderSections();
+    if (hasTmdb) renderForYou(); else computeForYou();
   }, () => {});
 }).catch(() => warn("Couldn't open the list. Check the Firebase settings in config.js and your internet connection."));
 function warn(msg) {
@@ -528,6 +548,7 @@ function warn(msg) {
   render();
 }
 $("demoReset").addEventListener("click", () => { memory.clear(); location.reload(); });
+$("demoFill").addEventListener("click", () => { memory.set("movies", sampleMovies()); memory.set("watchlist", sampleWatchlist()); location.reload(); });
 render();
 
 // ---------- up next ----------
@@ -594,17 +615,29 @@ const updateUnRow = setupRow($("unRow")), updateFyRow = setupRow($("fyRow"));
 
 // ---------- for you: famous, well-rated movies like the ones you both loved ----------
 // TMDB's recommendations for each movie you both rated 8 or higher, keeping only famous, well-liked
-// films (7.3+ from 3,000+ votes); movies you've rated, queued or dismissed are left out
+// films (7.3+ from 3,000+ votes); movies you've rated, queued or dismissed are left out.
+// Until there is one you both loved, it's simply the most famous good movies.
+const rateThis = (m) => { openDialog(null, "rate"); pick(m); };
+const showSpot = setupSpot({ rate: rateThis, queue: addToWatch, onColours: (p) => { if (!state.movies.length) setAmbient(p); } });
 const FY_MIN_VOTE = 7.3, FY_MIN_COUNT = 3000;
 let fyList = [], fyKey = "", fyBusy = false;
 const fyDismissed = new Set(memory.get("dismissed", []));
 async function computeForYou() {
-  if (!hasTmdb) { fyList = samplePicks(state.movies); renderForYou(); return; }
+  if (!hasTmdb) { fyList = recommend(state.movies, state.watch); renderForYou(); return; }
   if (fyBusy) return;
   const seeds = state.movies.filter((m) => both(m) && m.tmdbType === "movie" && m.tmdbId && avgOf(m) >= 8)
     .sort((a, b) => avgOf(b) - avgOf(a)).slice(0, 20);
   const key = seeds.map((s) => s.tmdbId).join(",");
-  if (key === fyKey || !seeds.length) return;
+  if (!seeds.length) {
+    if (fyList.length) return;
+    try {
+      const famous = await tmdb("/discover/movie", { sort_by: "vote_count.desc", "vote_average.gte": "7.8", include_adult: "false", language: "en-US", page: "1" });
+      fyList = (famous.results || []).map((r) => ({ ...fromResult({ ...r, media_type: "movie" }), voteAvg: r.vote_average }));
+      renderForYou(); render();
+    } catch {}
+    return;
+  }
+  if (key === fyKey) return;
   // reuse today's results if nothing on the list has changed
   const saved = memory.get("picks", null);
   if (saved && saved.key === key && Date.now() - saved.at < 24 * 3600 * 1000) { fyKey = key; fyList = saved.list; renderForYou(); return; }
@@ -636,28 +669,32 @@ function forYouVisible() {
 }
 function renderForYou() {
   const list = forYouVisible();
+  const start = !list.some((s) => s.because);
   $("foryou").hidden = !list.length;
+  $("fyHead").textContent = start ? "Recommended" : "For you";
+  $("fySub").textContent = start ? "Well-known movies to start with" : "Movies like the ones you both loved";
+  showSpot(list);
   $("fyRow").innerHTML = list.map((s) => `
     <div class="un-card" data-tmdb="${Number(s.tmdbId)}">
       <div class="un-poster">${tileHtml(s.title)}${posterImg(s, "w342", 'loading="lazy"')}
         ${s.voteAvg ? `<span class="fy-rate num">★ ${Number(s.voteAvg).toFixed(1)}</span>` : ""}
         <div class="un-actions">
-          <button type="button" class="play" data-act="where" title="Where to watch" aria-label="Where to watch ${esc(s.title)}">${ICON.play}<span>Watch</span></button>
+          <button type="button" class="play" data-act="rate" title="Seen it? Rate it" aria-label="Rate ${esc(s.title)}">${ICON.star}<span>Rate</span></button>
           <button type="button" data-act="queue" title="Add to Up next" aria-label="Add ${esc(s.title)} to Up next">${ICON.plus}</button>
           <button type="button" data-act="hide" title="Not interested" aria-label="Hide ${esc(s.title)}">${ICON.x}</button>
         </div>
       </div>
       <div class="un-title">${esc(s.title)}</div>
-      <div class="fy-why">${esc(s.year || "")}${s.year ? " · " : ""}Because you loved ${esc(s.because)}</div>
+      <div class="fy-why">${[esc(s.year || ""), s.because ? `Because you loved ${esc(s.because)}` : ""].filter(Boolean).join(" · ")}</div>
     </div>`).join("");
   requestAnimationFrame(() => updateFyRow());
 }
 $("fyRow").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-act]"); if (!b) return;
-  const s = fyList.find((x) => x.tmdbId === Number(b.closest(".un-card")?.dataset.tmdb)); if (!s) return;
-  if (b.dataset.act === "queue") addToWatch(s);
-  else if (b.dataset.act === "where") whereToWatch(s);
-  else if (b.dataset.act === "hide") {
+  const s = fyList.find((x) => x.tmdbId === Number(e.target.closest(".un-card")?.dataset.tmdb)); if (!s) return;
+  const act = e.target.closest("[data-act]")?.dataset.act || (e.target.closest(".un-poster") ? "rate" : "");
+  if (act === "rate") { rateThis(s); return; }
+  if (act === "queue") addToWatch(s);
+  else if (act === "hide") {
     fyDismissed.add(s.tmdbId);
     memory.set("dismissed", [...fyDismissed]);
     toast(`Won't suggest ${s.title} again`);
@@ -701,4 +738,5 @@ $("delYes").addEventListener("click", () => {
 });
 
 setupGame(() => state.movies);
+if (!haveNames) welcome(allMovies()).then(() => { putNames(); render(); });
 startFloatingQuotes(() => state.movies);
