@@ -10,7 +10,7 @@ import { setupGame, canPlay } from "./game.js";
 import { setupRow } from "./rows.js";
 import { drawReceipt } from "./receipt.js";
 import { openStore } from "./store.js";
-import { searchCatalog, recommend, notOnLists, allMovies, sampleMovies, sampleWatchlist } from "./catalog.js";
+import { loadMovies, searchCatalog, recommend, notOnLists, firstMovies, sampleMovies, sampleWatchlist } from "./catalog.js?v=3";
 import { setupSpot } from "./spot.js";
 import { welcome } from "./welcome.js";
 
@@ -430,6 +430,7 @@ function stopSearch() {
   $("spin").hidden = true;
 }
 // with nothing typed yet, the demo suggests a few movies it knows
+const demoMovies = hasTmdb ? null : loadMovies();
 const suggestions = () => (hasTmdb ? [] : notOnLists(state.movies, state.watch).slice(0, 6));
 const options = () => [...list.querySelectorAll(".opt")];
 function drawResults(msg) {
@@ -464,9 +465,13 @@ function drawResults(msg) {
 }
 async function search(q) {
   if (searchCtl) searchCtl.abort();
-  if (!hasTmdb) { // the demo searches its own sample movies
+  if (!hasTmdb) { // the demo searches its own list, which may still be on its way
+    $("spin").hidden = false;
+    const size = await demoMovies;
+    if (titleIn.value.trim() !== q) return;
+    $("spin").hidden = true;
     found.remote = searchCatalog(q).filter((r) => !state.movies.some((m) => sameMovie(m, r)));
-    drawResults(found.remote.length || found.local.length ? "" : "The demo only knows its sample movies. With a TMDB key it searches them all.");
+    drawResults(found.remote.length || found.local.length ? "" : `The demo knows ${size.toLocaleString("en")} well-known movies, and this isn't one of them.`);
     return;
   }
   const ctl = (searchCtl = new AbortController());
@@ -620,8 +625,9 @@ const updateUnRow = setupRow($("unRow")), updateFyRow = setupRow($("fyRow"));
 const rateThis = (m) => { openDialog(null, "rate"); pick(m); };
 const showSpot = setupSpot({ rate: rateThis, queue: addToWatch, onColours: (p) => { if (!state.movies.length) setAmbient(p); } });
 const FY_MIN_VOTE = 7.3, FY_MIN_COUNT = 3000;
-let fyList = [], fyKey = "", fyBusy = false;
+let fyList = [], fyKey = "", fyBusy = false, fyShown = null;
 const fyDismissed = new Set(memory.get("dismissed", []));
+demoMovies?.then(() => { if (state.loaded) computeForYou(); });
 async function computeForYou() {
   if (!hasTmdb) { fyList = recommend(state.movies, state.watch); renderForYou(); return; }
   if (fyBusy) return;
@@ -669,6 +675,9 @@ function forYouVisible() {
 }
 function renderForYou() {
   const list = forYouVisible();
+  const key = list.map((s) => `${s.tmdbId} ${s.because || ""}`).join("|");
+  if (key === fyShown) return; // nothing new, so the posters stay as they are
+  fyShown = key;
   const start = !list.some((s) => s.because);
   $("foryou").hidden = !list.length;
   $("fyHead").textContent = start ? "Recommended" : "For you";
@@ -738,5 +747,5 @@ $("delYes").addEventListener("click", () => {
 });
 
 setupGame(() => state.movies);
-if (!haveNames) welcome(allMovies()).then(() => { putNames(); render(); });
+if (!haveNames) welcome(firstMovies()).then(() => { putNames(); render(); });
 startFloatingQuotes(() => state.movies);
